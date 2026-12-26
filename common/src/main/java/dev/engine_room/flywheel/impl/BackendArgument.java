@@ -6,7 +6,6 @@ import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
 import com.mojang.brigadier.StringReader;
-import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
@@ -15,10 +14,12 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 
 import dev.engine_room.flywheel.api.backend.Backend;
 import dev.engine_room.flywheel.lib.util.IdentifierUtil;
+import net.minecraft.commands.arguments.SerializableArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
-public class BackendArgument implements ArgumentType<Backend> {
+public class BackendArgument implements SerializableArgument.ContextFree<Backend> {
 	private static final List<String> EXAMPLES = List.of("off", "flywheel:off", "instancing");
 
 	private static final DynamicCommandExceptionType ERROR_UNKNOWN_BACKEND = new DynamicCommandExceptionType(arg -> {
@@ -26,6 +27,12 @@ public class BackendArgument implements ArgumentType<Backend> {
 	});
 
 	public static final BackendArgument INSTANCE = new BackendArgument();
+	public static final SerializableArgument.Type<BackendArgument> TYPE = SerializableArgument.singletonType(INSTANCE);
+
+	@Override
+	public SerializableArgument.Type<BackendArgument> type() {
+		return TYPE;
+	}
 
 	@Override
 	public Backend parse(StringReader reader) throws CommandSyntaxException {
@@ -40,7 +47,7 @@ public class BackendArgument implements ArgumentType<Backend> {
 	}
 
 	@Override
-	public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+	public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
 		String input = builder.getRemaining().toLowerCase(Locale.ROOT);
 		for (Identifier id : Backend.REGISTRY.getAllIds()) {
 			String idStr = id.toString();

@@ -55,7 +55,7 @@ public final class FlwCommands {
 						sendMessage(context.getSource(), Component.translatable("command.flywheel.backend.set", actualIdStr));
 						return Command.SINGLE_SUCCESS;
 					}))
-				.then(Commands.argument("id", BackendArgument.INSTANCE)
+				.then(Commands.argument("id", BackendArgument.INSTANCE.toBrigadier())
 					.executes(context -> {
 						Backend requestedBackend = context.getArgument("id", Backend.class);
 						String requestedIdStr = Backend.REGISTRY.getIdOrThrow(requestedBackend)
@@ -101,7 +101,7 @@ public final class FlwCommands {
 						})));
 
 		command.then(Commands.literal("lightSmoothness")
-				.then(Commands.argument("mode", LightSmoothnessArgument.INSTANCE)
+				.then(Commands.argument("mode", LightSmoothnessArgument.INSTANCE.toBrigadier())
 						.executes(context -> {
 							var oldValue = NeoForgeFlwConfig.INSTANCE.lightSmoothness();
 							var newValue = context.getArgument("mode", LightSmoothness.class);
@@ -142,7 +142,7 @@ public final class FlwCommands {
 								}))));
 
 		debug.then(Commands.literal("shader")
-				.then(Commands.argument("mode", DebugModeArgument.INSTANCE)
+				.then(Commands.argument("mode", DebugModeArgument.INSTANCE.toBrigadier())
 						.executes(context -> {
 							DebugMode mode = context.getArgument("mode", DebugMode.class);
 							FrameUniforms.debugMode(mode);
