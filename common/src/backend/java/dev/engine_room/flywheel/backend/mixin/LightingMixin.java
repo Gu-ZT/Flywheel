@@ -14,7 +14,7 @@ import dev.engine_room.flywheel.backend.engine.uniform.LevelUniforms;
 @Mixin(Lighting.class)
 abstract class LightingMixin {
 	@Inject(method = "updateBuffer(Lcom/mojang/blaze3d/platform/Lighting$Entry;Lorg/joml/Vector3fc;Lorg/joml/Vector3fc;)V", at = @At("HEAD"))
-	private static void flywheel$onHeadUpdateBuffer(Entry entry, Vector3fc light0, Vector3fc light1, CallbackInfo ci) {
+	private void flywheel$onHeadUpdateBuffer(Entry entry, Vector3fc light0, Vector3fc light1, CallbackInfo ci) {
 		if (entry == Entry.LEVEL) {
 			LevelUniforms.LIGHT0_DIRECTION.set(light0);
 			LevelUniforms.LIGHT1_DIRECTION.set(light1);

@@ -23,6 +23,7 @@ import net.minecraft.client.color.block.BlockColors;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderBuffers;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 
@@ -55,7 +56,7 @@ abstract class LevelRendererMixin {
 	}
 
 	@Inject(method = "render", at = @At("RETURN"))
-	private void flywheel$endRender(CallbackInfo ci) {
+	private void flywheel$endRender(GraphicsResourceAllocator resourceAllocator, boolean renderOutline, CameraRenderState cameraState, GpuBufferSlice terrainFog, boolean shouldRenderSky, CallbackInfo ci) {
 		flywheel$renderContext = null;
 	}
 
@@ -67,7 +68,7 @@ abstract class LevelRendererMixin {
 	}
 
 	@Inject(method = "submitFeatures", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;submitBlockEntities(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/state/level/LevelRenderState;Lnet/minecraft/client/renderer/SubmitNodeCollector;)V"))
-	private void flywheel$beforeBlockEntities(CallbackInfo ci) {
+	private void flywheel$beforeBlockEntities(LevelRenderState renderState, SubmitNodeCollector submitNodeCollector, boolean translucent, CallbackInfo ci) {
 		if (flywheel$renderContext != null) {
 			ClientLevel level = Minecraft.getInstance().level;
 			VisualizationManager manager = VisualizationManager.get(level);
@@ -78,7 +79,7 @@ abstract class LevelRendererMixin {
 	}
 
 	@Inject(method = "submitFeatures", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;submitBlockDestroyAnimation(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/LevelRenderState;)V"))
-	private void flywheel$beforeRenderCrumbling(CallbackInfo ci) {
+	private void flywheel$beforeRenderCrumbling(LevelRenderState renderState, SubmitNodeCollector submitNodeCollector, boolean translucent, CallbackInfo ci) {
 		if (flywheel$renderContext != null) {
 			ClientLevel level = Minecraft.getInstance().level;
 			VisualizationManager manager = VisualizationManager.get(level);

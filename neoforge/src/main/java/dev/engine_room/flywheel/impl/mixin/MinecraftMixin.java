@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import dev.engine_room.flywheel.api.event.EndClientResourceReloadEvent;
 import dev.engine_room.flywheel.impl.FlwImpl;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.main.GameConfig;
 import net.minecraft.server.packs.resources.ReloadableResourceManager;
 import net.neoforged.fml.ModLoader;
 
@@ -24,7 +25,7 @@ abstract class MinecraftMixin {
 	private ReloadableResourceManager resourceManager;
 
 	@Inject(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/packs/resources/ReloadableResourceManager;createReload(Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Ljava/util/concurrent/CompletableFuture;Ljava/util/List;)Lnet/minecraft/server/packs/resources/ReloadInstance;"))
-	private void flywheel$onBeginInitialResourceReload(CallbackInfo ci) {
+	private void flywheel$onBeginInitialResourceReload(GameConfig gameConfig, CallbackInfo ci) {
 		FlwImpl.freezeRegistries();
 	}
 
