@@ -1,9 +1,11 @@
-import dev.engine_room.gradle.libraryOf
+import dev.engine_room.gradle.versionOf
 
 plugins {
-    id("net.fabricmc.fabric-loom")
+    id("net.neoforged.moddev")
 }
 
-dependencies {
-    minecraft(libraryOf("minecraft"))
+neoForge {
+    version = versionOf("neoforge")
+    validateAccessTransformers = true
+    accessTransformers.from(rootProject.file("neoforge/src/main/resources/META-INF/accesstransformer.cfg"))
 }

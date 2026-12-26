@@ -3,13 +3,13 @@ package dev.engine_room.flywheel.backend.engine.indirect;
 import org.lwjgl.opengl.GL33C;
 import org.lwjgl.opengl.GL46;
 
-import com.mojang.blaze3d.opengl.GlConst;
-import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.opengl.GlTexture;
-import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.renderpearl.backend.opengl.GlConst;
+import com.mojang.renderpearl.backend.opengl.GlTexture;
 
 import dev.engine_room.flywheel.backend.compile.IndirectPrograms;
 import dev.engine_room.flywheel.backend.gl.GlTextureUnit;
+import dev.engine_room.flywheel.backend.gl.GlUtil;
 import dev.engine_room.flywheel.lib.math.MoreMath;
 import net.minecraft.client.Minecraft;
 
@@ -26,8 +26,7 @@ public class DepthPyramid {
 	}
 
 	public void generate() {
-		var mainRenderTarget = Minecraft.getInstance()
-				.getMainRenderTarget();
+		var mainRenderTarget = Minecraft.getInstance().gameRenderer.mainRenderTarget();
 
 		int width = mip0Size(mainRenderTarget.width);
 		int height = mip0Size(mainRenderTarget.height);
@@ -41,7 +40,7 @@ public class DepthPyramid {
 		GL46.glMemoryBarrier(GL46.GL_FRAMEBUFFER_BARRIER_BIT);
 
 		GlTextureUnit.T0.makeActive();
-		GlStateManager._bindTexture(depthBufferId);
+		GlUtil.stateManager()._bindTexture(depthBufferId);
 
 		var downsampleFirstProgram = programs.getDownsampleFirstProgram();
 		downsampleFirstProgram.bind();
@@ -70,7 +69,7 @@ public class DepthPyramid {
 
 	public void bindForCull() {
 		GlTextureUnit.T0.makeActive();
-		GlStateManager._bindTexture(pyramidTextureId);
+		GlUtil.stateManager()._bindTexture(pyramidTextureId);
 	}
 
 	public void delete() {
@@ -90,12 +89,12 @@ public class DepthPyramid {
 
 		delete();
 
-		pyramidTextureId = GL46.glCreateTextures(GlConst.GL_TEXTURE_2D);
+		pyramidTextureId = GL46.glCreateTextures(GL33C.GL_TEXTURE_2D);
 		GL46.glTextureStorage2D(pyramidTextureId, mipLevels, GL33C.GL_R32F, width, height);
 
 		GL46.glTextureParameteri(pyramidTextureId, GlConst.GL_TEXTURE_MIN_FILTER, GlConst.GL_NEAREST);
 		GL46.glTextureParameteri(pyramidTextureId, GlConst.GL_TEXTURE_MAG_FILTER, GlConst.GL_NEAREST);
-		GL46.glTextureParameteri(pyramidTextureId, GlConst.GL_TEXTURE_COMPARE_MODE, GlConst.GL_NONE);
+		GL46.glTextureParameteri(pyramidTextureId, GL33C.GL_TEXTURE_COMPARE_MODE, GlConst.GL_NONE);
 		GL46.glTextureParameteri(pyramidTextureId, GlConst.GL_TEXTURE_WRAP_S, GlConst.GL_CLAMP_TO_EDGE);
 		GL46.glTextureParameteri(pyramidTextureId, GlConst.GL_TEXTURE_WRAP_T, GlConst.GL_CLAMP_TO_EDGE);
 	}

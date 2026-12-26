@@ -1,13 +1,12 @@
 package dev.engine_room.flywheel.backend.gl;
 
-import com.mojang.blaze3d.opengl.GlConst;
-import com.mojang.blaze3d.opengl.GlStateManager;
+import org.lwjgl.opengl.GL33C;
 
 import dev.engine_room.flywheel.backend.gl.buffer.GlBufferType;
 import dev.engine_room.flywheel.backend.mixin.GlStateManagerAccessor;
 
 /**
- * Tracks bound buffers/vbos because GlStateManager doesn't do that for us.
+ * Tracks and restores bound GL buffers/VAO/program around Flywheel draws.
  */
 public class GlStateTracker {
 	private static final int[] BUFFERS = new int[GlBufferType.values().length];
@@ -39,40 +38,71 @@ public class GlStateTracker {
 	}
 
 	public static State getRestoreState() {
-		return new State(BUFFERS.clone(), vao, program, GlStateManagerAccessor.flywheel$getActiveTexture() + GlConst.GL_TEXTURE0);
+		int currentVao = GL33C.glGetInteger(GL33C.GL_VERTEX_ARRAY_BINDING);
+		int currentProgram = GL33C.glGetInteger(GL33C.GL_CURRENT_PROGRAM);
+		vao = currentVao;
+		program = currentProgram;
+
+		GlBufferType[] values = GlBufferType.values();
+		int[] snapshot = new int[values.length];
+		for (int i = 0; i < values.length; i++) {
+			GlBufferType type = values[i];
+			if (type == GlBufferType.ARRAY_BUFFER || type == GlBufferType.UNIFORM_BUFFER) {
+				int bound = GL33C.glGetInteger(type.glBindingEnum);
+				BUFFERS[i] = bound;
+				snapshot[i] = bound;
+			} else {
+				snapshot[i] = BUFFERS[i];
+			}
+		}
+
+		int activeTexture = ((GlStateManagerAccessor) GlUtil.stateManager()).flywheel$getActiveTexture() + GL33C.GL_TEXTURE0;
+		return new State(snapshot, currentVao, currentProgram, activeTexture);
 	}
 
-	public static void bindVao(int vao) {
-		if (vao != GlStateTracker.vao) {
-			GlStateManager._glBindVertexArray(vao);
+	public static void bindVao(int newVao) {
+		if (newVao != GlStateTracker.vao) {
+			GL33C.glBindVertexArray(newVao);
+			GlStateTracker.vao = newVao;
 		}
 	}
 
 	public static void bindBuffer(GlBufferType type, int buffer) {
 		if (BUFFERS[type.ordinal()] != buffer || type == GlBufferType.ELEMENT_ARRAY_BUFFER) {
-			GlStateManager._glBindBuffer(type.glEnum, buffer);
+			GL33C.glBindBuffer(type.glEnum, buffer);
+			BUFFERS[type.ordinal()] = buffer;
+		}
+	}
+
+	public static void useProgram(int newProgram) {
+		if (newProgram != GlStateTracker.program) {
+			GL33C.glUseProgram(newProgram);
+			GlStateTracker.program = newProgram;
 		}
 	}
 
 	public record State(int[] buffers, int vao, int program, int activeTexture) implements AutoCloseable {
 		public void restore() {
 			if (vao != GlStateTracker.vao) {
-				GlStateManager._glBindVertexArray(vao);
+				GL33C.glBindVertexArray(vao);
+				GlStateTracker.vao = vao;
 			}
 
 			GlBufferType[] values = GlBufferType.values();
 
 			for (int i = 0; i < values.length; i++) {
 				if (buffers[i] != GlStateTracker.BUFFERS[i] && values[i] != GlBufferType.ELEMENT_ARRAY_BUFFER) {
-					GlStateManager._glBindBuffer(values[i].glEnum, buffers[i]);
+					GL33C.glBindBuffer(values[i].glEnum, buffers[i]);
+					GlStateTracker.BUFFERS[i] = buffers[i];
 				}
 			}
 
 			if (program != GlStateTracker.program) {
-				GlStateManager._glUseProgram(program);
+				GL33C.glUseProgram(program);
+				GlStateTracker.program = program;
 			}
 
-			GlStateManager._activeTexture(activeTexture);
+			GlUtil.stateManager()._activeTexture(activeTexture);
 		}
 
 		@Override

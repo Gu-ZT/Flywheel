@@ -4,11 +4,9 @@ import java.util.Arrays;
 import java.util.BitSet;
 import java.util.List;
 
+import org.lwjgl.opengl.GL33C;
 import org.lwjgl.opengl.GL46C;
 import org.lwjgl.system.Checks;
-
-import com.mojang.blaze3d.opengl.GlConst;
-import com.mojang.blaze3d.opengl.GlStateManager;
 
 import dev.engine_room.flywheel.backend.gl.GlCompat;
 import dev.engine_room.flywheel.backend.gl.GlStateTracker;
@@ -28,7 +26,7 @@ public class GlVertexArraySeparateAttributes extends GlVertexArray {
 	private int elementBufferBinding = 0;
 
 	public GlVertexArraySeparateAttributes() {
-		handle(GlStateManager._glGenVertexArrays());
+		handle(GL33C.glGenVertexArrays());
 	}
 
 	@Override
@@ -58,15 +56,15 @@ public class GlVertexArraySeparateAttributes extends GlVertexArray {
 
 		for (var attribute : vertexAttributes) {
 			if (!attributeEnabled.get(attribIndex)) {
-				GlStateManager._enableVertexAttribArray(attribIndex);
+				GL33C.glEnableVertexAttribArray(attribIndex);
 				attributeEnabled.set(attribIndex);
 			}
 
 			if (!attribute.equals(attributes[attribIndex])) {
 				if (attribute instanceof VertexAttribute.Float f) {
-					GL46C.glVertexAttribFormat(attribIndex, f.size(), GlConst.toGl(f.type()), f.normalized(), offset);
+					GL46C.glVertexAttribFormat(attribIndex, f.size(), f.type().glEnum(), f.normalized(), offset);
 				} else if (attribute instanceof VertexAttribute.Int vi) {
-					GL46C.glVertexAttribIFormat(attribIndex, vi.size(), GlConst.toGl(vi.type()), offset);
+					GL46C.glVertexAttribIFormat(attribIndex, vi.size(), vi.type().glEnum(), offset);
 				}
 				attributes[attribIndex] = attribute;
 			}

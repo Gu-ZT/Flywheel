@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import dev.engine_room.flywheel.api.Flywheel;
+import dev.engine_room.flywheel.backend.gl.GlCompat;
 import dev.engine_room.flywheel.backend.glsl.ShaderSources;
 import dev.engine_room.flywheel.backend.glsl.SourceComponent;
 import dev.engine_room.flywheel.lib.util.IdentifierUtil;
@@ -26,6 +27,10 @@ public final class FlwPrograms {
 		// Reset the programs in case the ubershader load fails.
 		InstancingPrograms.setInstance(null);
 		IndirectPrograms.setInstance(null);
+
+		if (!GlCompat.IS_OPENGL) {
+			return;
+		}
 
 		var sources = new ShaderSources(resourceManager);
 		SOURCES = sources;

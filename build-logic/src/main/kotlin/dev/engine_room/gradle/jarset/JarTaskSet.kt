@@ -83,10 +83,10 @@ class JarTaskSet(
             outgoingArtifact = sources,
             configure = {
                 attributes {
-                    attribute(Category.CATEGORY_ATTRIBUTE, named(Category.DOCUMENTATION))
-                    attribute(Bundling.BUNDLING_ATTRIBUTE, named(Bundling.EXTERNAL))
-                    attribute(DocsType.DOCS_TYPE_ATTRIBUTE, named(DocsType.SOURCES))
-                    attribute(Usage.USAGE_ATTRIBUTE, named(Usage.JAVA_RUNTIME))
+                    attribute(Category.CATEGORY_ATTRIBUTE, project.objects.named(Category.DOCUMENTATION))
+                    attribute(Bundling.BUNDLING_ATTRIBUTE, project.objects.named(Bundling.EXTERNAL))
+                    attribute(DocsType.DOCS_TYPE_ATTRIBUTE, project.objects.named(DocsType.SOURCES))
+                    attribute(Usage.USAGE_ATTRIBUTE, project.objects.named(Usage.JAVA_RUNTIME))
                 }
             },
         )

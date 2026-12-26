@@ -8,7 +8,6 @@
     "ClientChunkCacheMixin",
     "EntityRendererAccessor",
     "EntityTypeMixin",
-    "GameRendererMixin",
     "LevelMixin",
     "LevelRendererMixin",
     "MinecraftMixin",
@@ -16,7 +15,6 @@
     "PoseStackMixin",
     "visualmanage.BlockEntityMixin",
     "visualmanage.LevelChunkMixin",
-    "visualmanage.LevelRendererMixin",
     "visualmanage.SectionCompilerMixin"
   ],
   "injectors": {

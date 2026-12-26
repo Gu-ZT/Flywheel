@@ -1,7 +1,6 @@
 package dev.engine_room.flywheel.backend.gl;
 
-import com.mojang.blaze3d.opengl.GlConst;
-import com.mojang.blaze3d.opengl.GlStateManager;
+import org.lwjgl.opengl.GL33C;
 
 import dev.engine_room.flywheel.backend.mixin.GlStateManagerAccessor;
 
@@ -48,19 +47,19 @@ public enum GlTextureUnit {
 
 	GlTextureUnit(int unit) {
 		this.number = unit;
-		this.glEnum = GlConst.GL_TEXTURE0 + unit;
+		this.glEnum = GL33C.GL_TEXTURE0 + unit;
 	}
 
 	public void makeActive() {
-		GlStateManager._activeTexture(glEnum);
+		GlUtil.stateManager()._activeTexture(glEnum);
 	}
 
 	public static GlTextureUnit getActive() {
-		return fromIndex(GlStateManagerAccessor.flywheel$getActiveTexture());
+		return fromIndex(((GlStateManagerAccessor) GlUtil.stateManager()).flywheel$getActiveTexture());
 	}
 
 	public static GlTextureUnit fromGlEnum(int glEnum) {
-		return VALUES[glEnum - GlConst.GL_TEXTURE0];
+		return VALUES[glEnum - GL33C.GL_TEXTURE0];
 	}
 
 	public static GlTextureUnit fromIndex(int index) {

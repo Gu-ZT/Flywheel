@@ -8,9 +8,6 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.opengl.GL33C;
 
-import com.mojang.blaze3d.opengl.GlConst;
-import com.mojang.blaze3d.vertex.VertexFormat;
-
 import dev.engine_room.flywheel.api.model.Mesh;
 import dev.engine_room.flywheel.backend.InternalVertex;
 import dev.engine_room.flywheel.backend.gl.array.GlVertexArray;
@@ -183,9 +180,9 @@ public class MeshPool {
 
 		public void draw(int instanceCount) {
 			if (instanceCount > 1) {
-				GL33C.glDrawElementsInstancedBaseVertex(GlConst.toGl(VertexFormat.Mode.TRIANGLES), mesh.indexCount(), GlConst.GL_UNSIGNED_INT, firstIndexByteOffset(), instanceCount, baseVertex);
+				GL33C.glDrawElementsInstancedBaseVertex(GL33C.GL_TRIANGLES, mesh.indexCount(), GL33C.GL_UNSIGNED_INT, firstIndexByteOffset(), instanceCount, baseVertex);
 			} else {
-				GL33C.glDrawElementsBaseVertex(GlConst.toGl(VertexFormat.Mode.TRIANGLES), mesh.indexCount(), GlConst.GL_UNSIGNED_INT, firstIndexByteOffset(), baseVertex);
+				GL33C.glDrawElementsBaseVertex(GL33C.GL_TRIANGLES, mesh.indexCount(), GL33C.GL_UNSIGNED_INT, firstIndexByteOffset(), baseVertex);
 			}
 		}
 

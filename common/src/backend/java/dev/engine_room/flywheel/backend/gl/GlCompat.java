@@ -10,9 +10,6 @@ import org.lwjgl.opengl.KHRShaderSubgroup;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 
-import com.mojang.blaze3d.opengl.GlConst;
-import com.mojang.blaze3d.opengl.GlStateManager;
-
 import dev.engine_room.flywheel.backend.FlwBackend;
 import dev.engine_room.flywheel.backend.compile.core.Compilation;
 import dev.engine_room.flywheel.backend.gl.shader.GlProgram;
@@ -20,16 +17,20 @@ import dev.engine_room.flywheel.backend.glsl.GlslVersion;
 import dev.engine_room.flywheel.lib.math.MoreMath;
 
 public final class GlCompat {
+	public static final boolean IS_OPENGL = GlUtil.isOpenGlBackend();
+
 	@UnknownNullability
 	public static final GLCapabilities CAPABILITIES;
 	static {
-		GLCapabilities caps;
-		try {
-			caps = GL.getCapabilities();
-		} catch (IllegalStateException e) {
-			// This happens with vulkanmod installed.
-			FlwBackend.LOGGER.warn("Failed to get GL capabilities; default Flywheel backends will be disabled.");
-			caps = null;
+		GLCapabilities caps = null;
+		if (IS_OPENGL) {
+			try {
+				caps = GL.getCapabilities();
+			} catch (IllegalStateException e) {
+				FlwBackend.LOGGER.warn("Failed to get GL capabilities; default Flywheel backends will be disabled.");
+			}
+		} else {
+			FlwBackend.LOGGER.info("Non-OpenGL Renderpearl backend detected (e.g. Vulkan); Flywheel OpenGL backends disabled, falling back cleanly.");
 		}
 		CAPABILITIES = caps;
 	}
@@ -59,18 +60,6 @@ public final class GlCompat {
 		return MoreMath.ceilingDiv(invocations, SUBGROUP_SIZE);
 	}
 
-	/**
-	 * Modified from:
-	 * <br> <a href="https://github.com/grondag/canvas/commit/820bf754092ccaf8d0c169620c2ff575722d7d96">canvas</a>
-	 *
-	 * <p>Identical in function to {@link GL33C#glShaderSource(int, CharSequence)} but
-	 * passes a null pointer for string length to force the driver to rely on the null
-	 * terminator for string length.  This is a workaround for an apparent flaw with some
-	 * AMD drivers that don't receive or interpret the length correctly, resulting in
-	 * an access violation when the driver tries to read past the string memory.
-	 *
-	 * <p>Hat tip to fewizz for the find and the fix.
-	 */
 	public static void safeShaderSource(int glId, CharSequence source) {
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			var sourceBuffer = MemoryUtil.memUTF8(source, true);
@@ -81,17 +70,11 @@ public final class GlCompat {
 		}
 	}
 
-	/**
-	 * Similar in function to {@link GL46C#glMultiDrawElementsIndirect(int, int, long, int, int)},
-	 * but uses consecutive DI instead of MDI if MDI is known to not work well with the current driver.
-	 * Unlike the original function, stride cannot be equal to 0.
-	 */
 	public static void safeMultiDrawElementsIndirect(GlProgram drawProgram, int mode, int type, int start, int end, long stride) {
 		var count = end - start;
 		long indirect = start * stride;
 
 		if (GlCompat.DRIVER == Driver.INTEL) {
-			// Intel renders garbage with MDI, but consecutive DI works "fine".
 			for (int i = 0; i < count; i++) {
 				drawProgram.setUInt("_flw_baseDraw", start + i);
 				GL46C.glDrawElementsIndirect(mode, type, indirect);
@@ -108,7 +91,6 @@ public final class GlCompat {
 			return Driver.UNKNOWN;
 		}
 
-		// The vendor string I got was "ATI Technologies Inc."
 		if (GL_VENDOR_STRING.contains("ATI") || GL_VENDOR_STRING.contains("AMD")) {
 			return Driver.AMD;
 		} else if (GL_VENDOR_STRING.contains("NVIDIA")) {
@@ -127,19 +109,14 @@ public final class GlCompat {
 			return 32;
 		}
 		if (CAPABILITIES.GL_KHR_shader_subgroup) {
-			return GlStateManager._getInteger(KHRShaderSubgroup.GL_SUBGROUP_SIZE_KHR);
+			return GL33C.glGetInteger(KHRShaderSubgroup.GL_SUBGROUP_SIZE_KHR);
 		}
 
-		// Try to guess.
-		// Newer (RDNA) AMD cards have 32 threads in a wavefront, older ones have 64.
-		// I assume the newer drivers will implement the above extension, so 64 is a
-		// reasonable guess for AMD hardware. In the worst case we'll just spread
-		// load across multiple SIMDs
 		return DRIVER == Driver.AMD || DRIVER == Driver.MESA ? 64 : 32;
 	}
 
 	private static boolean isInstancingSupported() {
-		if (CAPABILITIES == null) {
+		if (!IS_OPENGL || CAPABILITIES == null) {
 			return false;
 		}
 		if (CAPABILITIES.OpenGL33) {
@@ -149,7 +126,7 @@ public final class GlCompat {
 	}
 
 	private static boolean isIndirectSupported() {
-		if (CAPABILITIES == null) {
+		if (!IS_OPENGL || CAPABILITIES == null) {
 			return false;
 		}
 		if (CAPABILITIES.OpenGL46) {
@@ -169,25 +146,19 @@ public final class GlCompat {
 	}
 
 	private static boolean isDsaSupported() {
-		if (CAPABILITIES == null) {
+		if (!IS_OPENGL || CAPABILITIES == null) {
 			return false;
 		}
 
 		return CAPABILITIES.GL_ARB_direct_state_access;
 	}
 
-	/**
-	 * Try to compile a shader with progressively lower glsl versions.
-	 * The first version to compile successfully is returned.
-	 * @return The highest glsl version that could be compiled.
-	 */
 	private static GlslVersion maxGlslVersion() {
 		if (CAPABILITIES == null) {
 			return GlslVersion.V150;
 		}
 
 		var glslVersions = GlslVersion.values();
-		// No need to test glsl 150 as that is guaranteed to be supported by MC.
 		for (int i = glslVersions.length - 1; i > 0; i--) {
 			var version = glslVersions[i];
 
@@ -200,32 +171,28 @@ public final class GlCompat {
 	}
 
 	private static boolean canCompileVersion(GlslVersion version) {
-		int handle = GlStateManager.glCreateShader(GlConst.GL_VERTEX_SHADER);
+		int handle = GL33C.glCreateShader(GL33C.GL_VERTEX_SHADER);
 
-		// Compile the simplest possible shader.
 		var source = """
 				#version %d
 				void main() {}
 				""".formatted(version.version);
 
 		safeShaderSource(handle, source);
-		GlStateManager.glCompileShader(handle);
+		GL33C.glCompileShader(handle);
 
 		boolean success = Compilation.compiledSuccessfully(handle);
 
-		GlStateManager.glDeleteShader(handle);
+		GL33C.glDeleteShader(handle);
 
 		return success;
 	}
 
-	/**
-	 * Get a non-null string from OpenGL, or "invalid" if no capabilities are available.
-	 */
 	private static String safeGetString(int name) {
 		if (CAPABILITIES == null) {
 			return "invalid";
 		}
-		String str = GlStateManager._getString(name);
+		String str = GL33C.glGetString(name);
 		return str == null ? "null" : str;
 	}
 }

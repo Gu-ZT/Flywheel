@@ -78,7 +78,7 @@ public final class ModelUtil {
 
 	@Nullable
 	public static Material getItemMaterial(RenderType renderType) {
-		if (renderType == Sheets.cutoutBlockSheet()) {
+		if (renderType == Sheets.cutoutBlockItemSheet() || renderType == Sheets.cutoutItemSheet()) {
 			return Materials.CUTOUT_BLOCK;
 		}
 
@@ -90,10 +90,18 @@ public final class ModelUtil {
 			return Materials.TRANSLUCENT_ITEM_ENTITY_ITEM;
 		}
 
-		if (renderType == RenderTypes.glint() || renderType == RenderTypes.glintTranslucent()) {
+		if (renderType == Sheets.cutoutBlockItemGlintSheet()
+				|| renderType == Sheets.cutoutItemGlintSheet()
+				|| renderType == Sheets.translucentBlockItemGlintSheet()
+				|| renderType == Sheets.translucentItemGlintSheet()
+				|| renderType == RenderTypes.trimmedArmorGlint()) {
 			return Materials.GLINT;
 		}
-		if (renderType == RenderTypes.entityGlint()) {
+		if (renderType == Sheets.cutoutBlockItemGlintSpecialSheet()
+				|| renderType == Sheets.cutoutItemGlintSpecialSheet()
+				|| renderType == Sheets.translucentBlockItemGlintSpecialSheet()
+				|| renderType == Sheets.translucentItemGlintSpecialSheet()
+				|| renderType == RenderTypes.patternedShieldGlint()) {
 			return Materials.GLINT_ENTITY;
 		}
 		return null;

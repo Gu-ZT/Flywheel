@@ -27,7 +27,7 @@ public class NeoForgeMeshEmitter extends MeshEmitter {
 
 	@Nullable
 	private BufferBuilder getBuffer(BakedQuad quad) {
-		boolean shade = quad.materialInfo().shade();
+		boolean shade = quad.materialInfo().shadeDirectionOverride() == null;
 		boolean ao = quad.materialInfo().ambientOcclusion() && this.ao;
 		return getBuffer(shade, ao);
 	}
@@ -37,14 +37,6 @@ public class NeoForgeMeshEmitter extends MeshEmitter {
 		BufferBuilder bufferBuilder = getBuffer(quad);
 		if (bufferBuilder != null) {
 			bufferBuilder.putBakedQuad(pose, quad, instance);
-		}
-	}
-
-	@Override
-	public void putBlockBakedQuad(float x, float y, float z, BakedQuad quad, QuadInstance instance) {
-		BufferBuilder bufferBuilder = getBuffer(quad);
-		if (bufferBuilder != null) {
-			bufferBuilder.putBlockBakedQuad(x, y, z, quad, instance);
 		}
 	}
 
@@ -80,6 +72,11 @@ public class NeoForgeMeshEmitter extends MeshEmitter {
 
 	@Override
 	public VertexConsumer setUv2(int u, int v) {
+		throw new UnsupportedOperationException("NeoForgeMeshEmitter only supports putBakedQuad/putBlockBakedQuad!");
+	}
+
+	@Override
+	public VertexConsumer setUv3(float u, float v) {
 		throw new UnsupportedOperationException("NeoForgeMeshEmitter only supports putBakedQuad/putBlockBakedQuad!");
 	}
 

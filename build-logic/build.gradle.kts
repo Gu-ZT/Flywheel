@@ -4,7 +4,7 @@ plugins {
 
 repositories {
     gradlePluginPortal()
-    maven("https://maven.fabricmc.net")
+    maven("https://maven.neoforged.net/releases")
 }
 
 gradlePlugin {
@@ -17,6 +17,5 @@ gradlePlugin {
 }
 
 dependencies {
-    implementation(libs.fabric.loom)
     implementation(libs.mdg)
 }

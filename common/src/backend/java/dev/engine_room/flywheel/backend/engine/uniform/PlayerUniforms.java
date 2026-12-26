@@ -1,5 +1,7 @@
 package dev.engine_room.flywheel.backend.engine.uniform;
 
+import java.util.Optional;
+
 import org.jspecify.annotations.Nullable;
 
 import dev.engine_room.flywheel.api.backend.RenderContext;
@@ -19,6 +21,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.lighting.LightEngine;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.TeamColor;
 
 public final class PlayerUniforms extends UniformWriter {
 	private static final int SIZE = 16 * 2 + 8 + 4 * 9;
@@ -63,12 +66,13 @@ public final class PlayerUniforms extends UniformWriter {
 
 	private static long writeTeamColor(long ptr, @Nullable PlayerTeam team) {
 		if (team != null) {
-			Integer color = team.getColor().getColor();
+			Optional<TeamColor> color = team.getColor();
 
-			if (color != null) {
-				int red = ARGB.red(color);
-				int green = ARGB.green(color);
-				int blue = ARGB.blue(color);
+			if (color.isPresent()) {
+				int rgb = color.get().rgb();
+				int red = ARGB.red(rgb);
+				int green = ARGB.green(rgb);
+				int blue = ARGB.blue(rgb);
 				return writeVec4(ptr, red / 255f, green / 255f, blue / 255f, 1f);
 			} else {
 				return writeVec4(ptr, 1f, 1f, 1f, 1f);

@@ -1,12 +1,11 @@
 package dev.engine_room.flywheel.backend.gl.shader;
 
+import org.lwjgl.opengl.GL33C;
 import org.lwjgl.opengl.GL46C;
 
-import com.mojang.blaze3d.opengl.GlConst;
-
 public enum ShaderType {
-	VERTEX("vertex", "VERTEX_SHADER", "vert", GlConst.GL_VERTEX_SHADER),
-	FRAGMENT("fragment", "FRAGMENT_SHADER", "frag", GlConst.GL_FRAGMENT_SHADER),
+	VERTEX("vertex", "VERTEX_SHADER", "vert", GL33C.GL_VERTEX_SHADER),
+	FRAGMENT("fragment", "FRAGMENT_SHADER", "frag", GL33C.GL_FRAGMENT_SHADER),
 	COMPUTE("compute", "COMPUTE_SHADER", "glsl", GL46C.GL_COMPUTE_SHADER),
 	;
 

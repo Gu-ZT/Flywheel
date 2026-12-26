@@ -72,8 +72,7 @@ defaultPackageInfos {
 }
 
 dependencies {
-    compileOnly(libs.sodium.neoforge.api)
-    compileOnly(libs.iris.neoforge)
+    implementation(libs.bundles.anvillib)
 
     "forApi"(project(path = common, configuration = "apiClasses"))
     "forLib"(project(path = common, configuration = "libClasses"))

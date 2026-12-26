@@ -54,7 +54,7 @@ public class FlwLibLinkImpl implements FlwLibLink {
 		EntityRenderer<? super T, ?> renderer = Minecraft.getInstance()
 				.getEntityRenderDispatcher()
 				.getRenderer(entity);
-		return ((EntityRendererAccessor) renderer).flywheel$getBoundingBoxForCulling(entity);
+		return ((EntityRendererAccessor) renderer).flywheel$getBoundingBoxForCulling(entity, 0.0F);
 	}
 
 	@Override

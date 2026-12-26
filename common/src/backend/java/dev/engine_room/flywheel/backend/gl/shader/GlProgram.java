@@ -5,10 +5,10 @@ import org.joml.Matrix4fc;
 import org.lwjgl.opengl.GL33C;
 import org.slf4j.Logger;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.logging.LogUtils;
 
 import dev.engine_room.flywheel.backend.gl.GlObject;
+import dev.engine_room.flywheel.backend.gl.GlStateTracker;
 import dev.engine_room.flywheel.backend.gl.GlTextureUnit;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
@@ -23,11 +23,11 @@ public class GlProgram extends GlObject {
 	}
 
 	public void bind() {
-		GlStateManager._glUseProgram(handle());
+		GlStateTracker.useProgram(handle());
 	}
 
 	public static void unbind() {
-		GlStateManager._glUseProgram(0);
+		GlStateTracker.useProgram(0);
 	}
 
 	public void setFloat(String glslName, float value) {
@@ -132,7 +132,7 @@ public class GlProgram extends GlObject {
 	 */
 	public int getUniformLocation(String uniform) {
 		return uniformLocationCache.computeIfAbsent(uniform, s -> {
-			int index = GlStateManager._glGetUniformLocation(this.handle(), uniform);
+			int index = GL33C.glGetUniformLocation(this.handle(), uniform);
 
 			if (index < 0) {
 				LOGGER.debug("No active uniform '{}' exists. Could be unused.", uniform);
@@ -171,7 +171,7 @@ public class GlProgram extends GlObject {
 	}
 
 	public void bindAttribLocation(String attribute, int binding) {
-		GlStateManager._glBindAttribLocation(handle(), binding, attribute);
+		GL33C.glBindAttribLocation(handle(), binding, attribute);
 	}
 
 	/**
@@ -192,6 +192,6 @@ public class GlProgram extends GlObject {
 
 	@Override
 	protected void deleteInternal(int handle) {
-		GlStateManager.glDeleteProgram(handle);
+		GL33C.glDeleteProgram(handle);
 	}
 }

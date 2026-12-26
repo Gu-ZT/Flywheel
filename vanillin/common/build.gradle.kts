@@ -21,8 +21,5 @@ defaultPackageInfos {
 }
 
 dependencies {
-    compileOnly(libs.bundles.mixin)
-    annotationProcessor(libs.mixin.extras)
-
-    compileOnly(libs.sodium.fabric.api)
+    implementation(libs.bundles.anvillib)
 }

@@ -7,8 +7,6 @@ import java.util.List;
 import org.lwjgl.opengl.GL46C;
 import org.lwjgl.system.Checks;
 
-import com.mojang.blaze3d.opengl.GlConst;
-
 import dev.engine_room.flywheel.backend.gl.GlCompat;
 import net.minecraft.util.Util;
 
@@ -60,9 +58,9 @@ public class GlVertexArrayDSA extends GlVertexArray {
 
 			if (!attribute.equals(attributes[attribIndex])) {
 				if (attribute instanceof VertexAttribute.Float f) {
-					GL46C.glVertexArrayAttribFormat(handle, attribIndex, f.size(), GlConst.toGl(f.type()), f.normalized(), offset);
+					GL46C.glVertexArrayAttribFormat(handle, attribIndex, f.size(), f.type().glEnum(), f.normalized(), offset);
 				} else if (attribute instanceof VertexAttribute.Int vi) {
-					GL46C.glVertexArrayAttribIFormat(handle, attribIndex, vi.size(), GlConst.toGl(vi.type()), offset);
+					GL46C.glVertexArrayAttribIFormat(handle, attribIndex, vi.size(), vi.type().glEnum(), offset);
 				}
 				attributes[attribIndex] = attribute;
 			}

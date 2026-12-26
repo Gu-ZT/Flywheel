@@ -1,8 +1,14 @@
 package dev.engine_room.flywheel.impl;
 
-import org.apache.commons.lang3.tuple.Pair;
 import org.jspecify.annotations.Nullable;
 
+import dev.anvilcraft.lib.v2.config.BoundedDiscrete;
+import dev.anvilcraft.lib.v2.config.CollapsibleObject;
+import dev.anvilcraft.lib.v2.config.Comment;
+import dev.anvilcraft.lib.v2.config.Config;
+import dev.anvilcraft.lib.v2.config.ConfigManager;
+import dev.anvilcraft.lib.v2.config.ConfigScreenStyle;
+import dev.engine_room.flywheel.api.Flywheel;
 import dev.engine_room.flywheel.api.backend.Backend;
 import dev.engine_room.flywheel.api.backend.BackendManager;
 import dev.engine_room.flywheel.backend.BackendConfig;
@@ -11,34 +17,37 @@ import net.minecraft.IdentifierException;
 import net.minecraft.resources.Identifier;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.common.ModConfigSpec;
 
 public class NeoForgeFlwConfig implements FlwConfig {
 	public static final NeoForgeFlwConfig INSTANCE = new NeoForgeFlwConfig();
 
-	public final ClientConfig client;
-	private final ModConfigSpec clientSpec;
+	public ClientConfig client = new ClientConfig();
 
 	private NeoForgeFlwConfig() {
-		Pair<ClientConfig, ModConfigSpec> clientPair = new ModConfigSpec.Builder().configure(ClientConfig::new);
-		this.client = clientPair.getLeft();
-		clientSpec = clientPair.getRight();
+	}
+
+	public void registerSpecs(ModContainer context) {
+		this.client = ConfigManager.register(Flywheel.ID, ClientConfig::new);
 	}
 
 	@Override
 	public Backend backend() {
-		Backend backend = parseBackend(client.backend.get());
+		Backend backend = parseBackend(client.backend);
 		if (backend == null) {
-			client.backend.set(DEFAULT_BACKEND_STR);
+			client.backend = DEFAULT_BACKEND_STR;
 			backend = BackendManager.defaultBackend();
 		}
 
 		return backend;
 	}
 
+	public void setBackend(String backendStr) {
+		client.backend = backendStr;
+	}
+
 	@Nullable
 	private static Backend parseBackend(String value) {
-		if (value.equals(DEFAULT_BACKEND_STR)) {
+		if (value == null || value.equals(DEFAULT_BACKEND_STR)) {
 			return BackendManager.defaultBackend();
 		}
 
@@ -61,59 +70,55 @@ public class NeoForgeFlwConfig implements FlwConfig {
 
 	@Override
 	public boolean limitUpdates() {
-		return client.limitUpdates.get();
+		return client.limitUpdates;
+	}
+
+	public void setLimitUpdates(boolean value) {
+		client.limitUpdates = value;
 	}
 
 	@Override
 	public int workerThreads() {
-		return client.workerThreads.get();
+		return client.workerThreads;
 	}
 
 	@Override
 	public BackendConfig backendConfig() {
-		return client.backendConfig;
+		return client.flwBackends;
 	}
 
-	public void registerSpecs(ModContainer context) {
-		context.registerConfig(ModConfig.Type.CLIENT, clientSpec);
+	public LightSmoothness lightSmoothness() {
+		return client.flwBackends.lightSmoothness();
 	}
 
+	public void setLightSmoothness(LightSmoothness value) {
+		client.flwBackends.lightSmoothness = value;
+	}
+
+	@Config(name = Flywheel.ID, type = ModConfig.Type.CLIENT, screenStyle = ConfigScreenStyle.SIDEBAR)
 	public static class ClientConfig {
-		public final ModConfigSpec.ConfigValue<String> backend;
-		public final ModConfigSpec.BooleanValue limitUpdates;
-		public final ModConfigSpec.IntValue workerThreads;
+		@Comment("Select the backend to use. Set to \"DEFAULT\" to let Flywheel decide.")
+		public String backend = DEFAULT_BACKEND_STR;
 
-		public final NeoForgeBackendConfig backendConfig;
+		@Comment("Enable or disable instance update limiting with distance.")
+		public boolean limitUpdates = true;
 
-		private ClientConfig(ModConfigSpec.Builder builder) {
-			backend = builder.comment("Select the backend to use. Set to \"DEFAULT\" to let Flywheel decide.")
-					.define("backend", DEFAULT_BACKEND_STR);
+		@Comment("The number of worker threads to use. Set to -1 to let Flywheel decide. Set to 0 to disable parallelism. Requires a game restart to take effect.")
+		@BoundedDiscrete(min = -1, max = 256)
+		public int workerThreads = -1;
 
-			limitUpdates = builder.comment("Enable or disable instance update limiting with distance.")
-					.define("limitUpdates", true);
-
-			workerThreads = builder.comment("The number of worker threads to use. Set to -1 to let Flywheel decide. Set to 0 to disable parallelism. Requires a game restart to take effect.")
-					.defineInRange("workerThreads", -1, -1, Runtime.getRuntime()
-							.availableProcessors());
-
-			builder.comment("Config options for Flywheel's built-in backends.")
-					.push("flw_backends");
-
-			backendConfig = new NeoForgeBackendConfig(builder);
-		}
+		@CollapsibleObject
+		@Comment("Config options for Flywheel's built-in backends.")
+		public NeoForgeBackendConfig flwBackends = new NeoForgeBackendConfig();
 	}
 
 	public static class NeoForgeBackendConfig implements BackendConfig {
-		public final ModConfigSpec.EnumValue<LightSmoothness> lightSmoothness;
-
-		public NeoForgeBackendConfig(ModConfigSpec.Builder builder) {
-			lightSmoothness = builder.comment("How smooth Flywheel's shader-based lighting should be. May have a large performance impact.")
-					.defineEnum("lightSmoothness", LightSmoothness.SMOOTH);
-		}
+		@Comment("How smooth Flywheel's shader-based lighting should be. May have a large performance impact.")
+		public LightSmoothness lightSmoothness = LightSmoothness.SMOOTH;
 
 		@Override
 		public LightSmoothness lightSmoothness() {
-			return lightSmoothness.get();
+			return lightSmoothness != null ? lightSmoothness : LightSmoothness.SMOOTH;
 		}
 	}
 }

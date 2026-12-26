@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 
 import dev.engine_room.flywheel.lib.memory.MemoryBlock;
 import dev.engine_room.flywheel.lib.model.SimpleQuadMesh;
+import dev.engine_room.flywheel.lib.vertex.FlywheelVertexFormats;
 import dev.engine_room.flywheel.lib.vertex.NoOverlayVertexView;
 import dev.engine_room.flywheel.lib.vertex.VertexView;
 
@@ -19,7 +20,7 @@ final class MeshHelper {
 	public static SimpleQuadMesh blockVerticesToMesh(MeshData data, @Nullable String meshDescriptor) {
 		MeshData.DrawState drawState = data.drawState();
 		int vertexCount = drawState.vertexCount();
-		long srcStride = drawState.format().getVertexSize();
+		long srcStride = FlywheelVertexFormats.BLOCK_VERTEX_FORMAT.getVertexSize();
 
 		VertexView vertexView = new NoOverlayVertexView();
 		long dstStride = vertexView.stride();

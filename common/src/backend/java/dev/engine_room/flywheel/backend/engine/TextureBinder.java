@@ -1,18 +1,20 @@
 package dev.engine_room.flywheel.backend.engine;
 
+import java.util.List;
+
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.opengl.GL33C;
 
-import com.mojang.blaze3d.opengl.GlConst;
-import com.mojang.blaze3d.opengl.GlSampler;
-import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.opengl.GlTexture;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
-import com.mojang.blaze3d.textures.GpuSampler;
-import com.mojang.blaze3d.textures.GpuTexture;
-import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
+import com.mojang.renderpearl.backend.opengl.FrameBufferAttachment;
+import com.mojang.renderpearl.backend.opengl.GlDevice;
+import com.mojang.renderpearl.backend.opengl.GlSampler;
+import com.mojang.renderpearl.backend.opengl.GlTexture;
 
 import dev.engine_room.flywheel.backend.Samplers;
 import dev.engine_room.flywheel.backend.gl.GlUtil;
@@ -24,28 +26,28 @@ public class TextureBinder {
 		GpuTextureView texture = Minecraft.getInstance()
 				.getTextureManager()
 				.getTexture(textureId)
-				.getTextureView();
+				.textureView();
 
 		bind(unit, texture, sampler);
 	}
 
-	// Taken from GlCommandEncoder.trySetup
 	public static void bind(int unit, GpuTextureView textureView, @Nullable GpuSampler sampler) {
-		GlStateManager._activeTexture(GlConst.GL_TEXTURE0 + unit);
+		var sm = GlUtil.stateManager();
+		sm._activeTexture(GL33C.GL_TEXTURE0 + unit);
 		GlTexture texture = (GlTexture) textureView.texture();
-		int i;
+		int target;
 		if ((texture.usage() & GpuTexture.USAGE_CUBEMAP_COMPATIBLE) != 0) {
-			i = GL33C.GL_TEXTURE_CUBE_MAP;
-			GL33C.glBindTexture(i, texture.glId());
+			target = GL33C.GL_TEXTURE_CUBE_MAP;
+			GL33C.glBindTexture(target, texture.glId());
 		} else {
-			i = GlConst.GL_TEXTURE_2D;
-			GlStateManager._bindTexture(texture.glId());
+			target = GL33C.GL_TEXTURE_2D;
+			sm._bindTexture(texture.glId());
 		}
 
 		if (sampler != null) {
 			GL33C.glBindSampler(unit, ((GlSampler) sampler).getId());
-			GlStateManager._texParameter(i, GL33C.GL_TEXTURE_BASE_LEVEL, textureView.baseMipLevel());
-			GlStateManager._texParameter(i, GL33C.GL_TEXTURE_MAX_LEVEL, textureView.baseMipLevel() + textureView.mipLevels() - 1);
+			GL33C.glTexParameteri(target, GL33C.GL_TEXTURE_BASE_LEVEL, textureView.baseMipLevel());
+			GL33C.glTexParameteri(target, GL33C.GL_TEXTURE_MAX_LEVEL, textureView.baseMipLevel() + textureView.mipLevels() - 1);
 		}
 	}
 
@@ -57,11 +59,14 @@ public class TextureBinder {
 	}
 
 	public static void bindRenderTarget(RenderTarget target) {
-		GlTexture colorTexture = (GlTexture) target.getColorTexture();
-		int i = colorTexture.getFbo(
-				GlUtil.getGlDevice().directStateAccess(),
-				target.getDepthTexture()
+		GlDevice glDevice = GlUtil.getGlDevice();
+		FrameBufferAttachment colorAttachment = (GlTexture) target.getColorTexture();
+		FrameBufferAttachment depthAttachment = (GlTexture) target.getDepthTexture();
+		int fbo = glDevice.frameBufferCache().getFbo(
+				glDevice.directStateAccess(),
+				List.of(colorAttachment),
+				depthAttachment
 		);
-		GlStateManager._glBindFramebuffer(GlConst.GL_FRAMEBUFFER, i);
+		glDevice.stateManager()._glBindFramebuffer(GL33C.GL_FRAMEBUFFER, fbo);
 	}
 }

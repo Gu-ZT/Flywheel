@@ -13,6 +13,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.engine_room.flywheel.lib.model.SimpleModel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColors;
+import net.minecraft.client.model.geom.builders.UVPair;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.BlockModelLighter;
 import net.minecraft.client.renderer.block.FluidRenderer;
@@ -22,12 +23,16 @@ import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.state.GameRenderState;
 import net.minecraft.client.resources.model.ModelManager;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.neoforge.client.config.NeoForgeClientConfig;
+import org.joml.Vector3fc;
 
 @Internal
 public final class BlockStateModelBufferer {
@@ -56,7 +61,7 @@ public final class BlockStateModelBufferer {
 			model.collectParts(level, pos, state, random, parts);
 
 			Minecraft minecraft = Minecraft.getInstance();
-			GameRenderState gameRenderState = minecraft.gameRenderer.getGameRenderState();
+			GameRenderState gameRenderState = minecraft.gameRenderer.gameRenderState();
 			BlockColors blockColors = minecraft.getBlockColors();
 
 			// See ModelBlockRenderer#tesselateBlock
@@ -99,11 +104,9 @@ public final class BlockStateModelBufferer {
 
 		emitters.prepare(blockMaterialFunction);
 
-		BlockModelLighter.enableCaching();
-
 		Minecraft minecraft = Minecraft.getInstance();
 		ModelManager modelManager = minecraft.getModelManager();
-		GameRenderState gameRenderState = minecraft.gameRenderer.getGameRenderState();
+		GameRenderState gameRenderState = minecraft.gameRenderer.gameRenderState();
 		boolean useAo = gameRenderState.optionsRenderState.ambientOcclusion;
 		BlockColors blockColors = minecraft.getBlockColors();
 
@@ -125,15 +128,22 @@ public final class BlockStateModelBufferer {
 					poseStack.pushPose();
 					poseStack.translate(pos.getX() - (pos.getX() & 0xF), pos.getY() - (pos.getY() & 0xF), pos.getZ() - (pos.getZ() & 0xF));
 					PoseStack finalPoseStack = poseStack;
-					fluidRenderer.tesselate(level, pos, layer -> {
+					fluidRenderer.tesselate(level, pos, (layer, fx, fy, fz, quad, tintColor, brightness, lightCoords) -> {
 						BufferBuilder bufferBuilder = emitters.getEmitter(layer).getBuffer(true, false);
-
 						if (bufferBuilder != null) {
 							transformingWrapper.prepare(bufferBuilder, finalPoseStack);
-							return transformingWrapper;
+							int color = ARGB.scaleRGB(tintColor, brightness / 255.0F);
+							Vec3i normal = quad.direction().getUnitVec3i();
+							for (int v = 0; v < BakedQuad.VERTEX_COUNT; v++) {
+								Vector3fc p = quad.position(v);
+								long uv = quad.packedUV(v);
+								transformingWrapper.addVertex(fx + p.x(), fy + p.y(), fz + p.z())
+										.setColor(color)
+										.setUv(UVPair.unpackU(uv), UVPair.unpackV(uv))
+										.setLight(lightCoords)
+										.setNormal(normal.getX(), normal.getY(), normal.getZ());
+							}
 						}
-
-						return EmptyVertexConsumer.INSTANCE;
 					}, state, fluidState);
 					poseStack.popPose();
 				}

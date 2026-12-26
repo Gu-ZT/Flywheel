@@ -8,9 +8,6 @@ import org.lwjgl.opengl.ARBInstancedArrays;
 import org.lwjgl.opengl.GL33C;
 import org.lwjgl.system.Checks;
 
-import com.mojang.blaze3d.opengl.GlConst;
-import com.mojang.blaze3d.opengl.GlStateManager;
-
 import dev.engine_room.flywheel.backend.gl.GlCompat;
 import dev.engine_room.flywheel.backend.gl.buffer.GlBufferType;
 import net.minecraft.util.Util;
@@ -28,7 +25,7 @@ public abstract class GlVertexArrayGL3 extends GlVertexArray {
 	private int boundElementBuffer = 0;
 
 	public GlVertexArrayGL3() {
-		handle(GlStateManager._glGenVertexArrays());
+		handle(GL33C.glGenVertexArrays());
 	}
 
 	@Override
@@ -106,15 +103,15 @@ public abstract class GlVertexArrayGL3 extends GlVertexArray {
 		}
 
 		GlBufferType.ARRAY_BUFFER.bind(bindingBuffers[bindingIndex]);
-		GlStateManager._enableVertexAttribArray(attribIndex);
+		GL33C.glEnableVertexAttribArray(attribIndex);
 
 		long offset = bindingOffsets[bindingIndex] + attributeOffsets[attribIndex];
 		int stride = bindingStrides[bindingIndex];
 
 		if (attribute instanceof VertexAttribute.Float f) {
-			GlStateManager._vertexAttribPointer(attribIndex, f.size(), GlConst.toGl(f.type()), f.normalized(), stride, offset);
+			GL33C.glVertexAttribPointer(attribIndex, f.size(), f.type().glEnum(), f.normalized(), stride, offset);
 		} else if (attribute instanceof VertexAttribute.Int vi) {
-			GlStateManager._vertexAttribIPointer(attribIndex, vi.size(), GlConst.toGl(vi.type()), stride, offset);
+			GL33C.glVertexAttribIPointer(attribIndex, vi.size(), vi.type().glEnum(), stride, offset);
 		}
 
 		int divisor = bindingDivisors[bindingIndex];

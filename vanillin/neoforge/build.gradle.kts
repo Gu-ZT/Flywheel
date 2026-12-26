@@ -23,7 +23,7 @@ defaultPackageInfos {
 }
 
 dependencies {
-    compileOnly(libs.sodium.neoforge.api)
+    implementation(libs.bundles.anvillib)
 
     compileOnly(project(path = vanillinCommon, configuration = "mainClasses"))
     compileOnly(project(path = vanillinCommon, configuration = "mainResources"))

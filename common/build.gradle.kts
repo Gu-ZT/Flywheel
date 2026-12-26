@@ -10,10 +10,9 @@ val lib = sourceSets.create("lib")
 val backend = sourceSets.create("backend")
 val main = sourceSets.getByName("main")
 
-loom.accessWidenerPath = project(projects.flywheelFabric.path).file("src/main/resources/flywheel.accesswidener")
-
 transitiveSourceSets {
     compileClasspath = main.compileClasspath
+    runtimeClasspath = main.runtimeClasspath
 
     sourceSet(api) {
         rootCompile()
@@ -34,8 +33,13 @@ transitiveSourceSets {
         outgoing()
     }
     sourceSet(sourceSets.getByName("test")) {
-        implementation(api, lib, backend)
+        implementation(api, lib, backend, main)
     }
+}
+
+sourceSets.named("test") {
+    compileClasspath += main.compileClasspath
+    runtimeClasspath += main.runtimeClasspath
 }
 
 defaultPackageInfos {
@@ -50,11 +54,7 @@ jarSets {
 }
 
 dependencies {
-    compileOnly(libs.bundles.mixin)
-    annotationProcessor(libs.mixin.extras)
-
-    compileOnly(libs.sodium.fabric.api)
-    compileOnly(libs.iris.fabric)
+    implementation(libs.bundles.anvillib)
 
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
