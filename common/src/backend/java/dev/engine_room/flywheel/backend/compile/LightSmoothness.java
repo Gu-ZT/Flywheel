@@ -4,10 +4,11 @@ import java.util.Locale;
 
 import com.mojang.serialization.Codec;
 
+import dev.anvilcraft.lib.v2.config.util.TranslatableEnum;
 import dev.engine_room.flywheel.backend.compile.core.Compilation;
 import net.minecraft.util.StringRepresentable;
 
-public enum LightSmoothness implements StringRepresentable {
+public enum LightSmoothness implements StringRepresentable, TranslatableEnum {
 	FLAT(0, false),
 	TRI_LINEAR(1, false),
 	SMOOTH(2, false),
