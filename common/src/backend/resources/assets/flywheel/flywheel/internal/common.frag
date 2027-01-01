@@ -6,7 +6,7 @@
 
 // optimize discard usage
 #if defined(GL_ARB_conservative_depth) && defined(_FLW_USE_DISCARD)
-layout (depth_greater) out float gl_FragDepth;
+layout (depth_unchanged) out float gl_FragDepth;
 #endif
 
 #ifdef _FLW_CRUMBLING

@@ -1,5 +1,7 @@
 package dev.engine_room.flywheel.impl;
 
+import java.util.List;
+
 import org.jspecify.annotations.Nullable;
 
 import dev.anvilcraft.lib.v2.config.BoundedDiscrete;
@@ -15,19 +17,47 @@ import dev.engine_room.flywheel.backend.BackendConfig;
 import dev.engine_room.flywheel.backend.compile.LightSmoothness;
 import net.minecraft.IdentifierException;
 import net.minecraft.resources.Identifier;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 public class NeoForgeFlwConfig implements FlwConfig {
 	public static final NeoForgeFlwConfig INSTANCE = new NeoForgeFlwConfig();
 
 	public ClientConfig client = new ClientConfig();
+	@Nullable
+	private ModConfigSpec clientSpec;
 
 	private NeoForgeFlwConfig() {
 	}
 
 	public void registerSpecs(ModContainer context) {
 		this.client = ConfigManager.register(Flywheel.ID, ClientConfig::new);
+		IEventBus modEventBus = context.getEventBus();
+		if (modEventBus != null) {
+			modEventBus.addListener((ModConfigEvent.Loading event) -> captureSpec(event.getConfig()));
+			modEventBus.addListener((ModConfigEvent.Reloading event) -> captureSpec(event.getConfig()));
+		}
+	}
+
+	private void captureSpec(ModConfig config) {
+		if (config.getModId().equals(Flywheel.ID) && config.getType() == ModConfig.Type.CLIENT && config.getSpec() instanceof ModConfigSpec spec) {
+			this.clientSpec = spec;
+		}
+	}
+
+	@SuppressWarnings("unchecked")
+	private <T> void persistValue(List<String> path, T value) {
+		ModConfigSpec spec = this.clientSpec;
+		if (spec != null && spec.isLoaded()) {
+			ModConfigSpec.ConfigValue<T> configValue = spec.getValues().get(path);
+			if (configValue != null) {
+				configValue.set(value);
+				spec.save();
+			}
+		}
 	}
 
 	@Override
@@ -43,6 +73,7 @@ public class NeoForgeFlwConfig implements FlwConfig {
 
 	public void setBackend(String backendStr) {
 		client.backend = backendStr;
+		persistValue(List.of("backend"), backendStr);
 	}
 
 	@Nullable
@@ -75,6 +106,7 @@ public class NeoForgeFlwConfig implements FlwConfig {
 
 	public void setLimitUpdates(boolean value) {
 		client.limitUpdates = value;
+		persistValue(List.of("limit_updates"), value);
 	}
 
 	@Override
@@ -93,6 +125,7 @@ public class NeoForgeFlwConfig implements FlwConfig {
 
 	public void setLightSmoothness(LightSmoothness value) {
 		client.flwBackends.lightSmoothness = value;
+		persistValue(List.of("flw_backends", "light_smoothness"), value);
 	}
 
 	@Config(name = Flywheel.ID, type = ModConfig.Type.CLIENT, screenStyle = ConfigScreenStyle.SIDEBAR)

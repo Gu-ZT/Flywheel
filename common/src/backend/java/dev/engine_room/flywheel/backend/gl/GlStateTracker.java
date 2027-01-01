@@ -2,13 +2,17 @@ package dev.engine_room.flywheel.backend.gl;
 
 import org.lwjgl.opengl.GL33C;
 
+import dev.engine_room.flywheel.backend.extension.GlCommandEncoderExtension;
 import dev.engine_room.flywheel.backend.gl.buffer.GlBufferType;
 import dev.engine_room.flywheel.backend.mixin.GlStateManagerAccessor;
 
 /**
- * Tracks and restores bound GL buffers/VAO/program around Flywheel draws.
+ * Tracks and restores bound GL buffers/VAO/program/FBO/UBO/samplers around Flywheel draws.
  */
 public class GlStateTracker {
+	private static final int SAVED_UBO_SLOTS = 5;
+	private static final int SAVED_SAMPLER_SLOTS = 10;
+
 	private static final int[] BUFFERS = new int[GlBufferType.values().length];
 	private static int vao;
 	private static int program;
@@ -56,8 +60,25 @@ public class GlStateTracker {
 			}
 		}
 
+		int readFbo = GL33C.glGetInteger(GL33C.GL_READ_FRAMEBUFFER_BINDING);
+		int drawFbo = GL33C.glGetInteger(GL33C.GL_DRAW_FRAMEBUFFER_BINDING);
+
+		int[] uboBindings = new int[SAVED_UBO_SLOTS];
+		long[] uboStarts = new long[SAVED_UBO_SLOTS];
+		long[] uboSizes = new long[SAVED_UBO_SLOTS];
+		for (int i = 0; i < SAVED_UBO_SLOTS; i++) {
+			uboBindings[i] = GL33C.glGetIntegeri(GL33C.GL_UNIFORM_BUFFER_BINDING, i);
+			uboStarts[i] = GL33C.glGetInteger64i(GL33C.GL_UNIFORM_BUFFER_START, i);
+			uboSizes[i] = GL33C.glGetInteger64i(GL33C.GL_UNIFORM_BUFFER_SIZE, i);
+		}
+
+		int[] samplers = new int[SAVED_SAMPLER_SLOTS];
+		for (int i = 0; i < SAVED_SAMPLER_SLOTS; i++) {
+			samplers[i] = GL33C.glGetIntegeri(GL33C.GL_SAMPLER_BINDING, i);
+		}
+
 		int activeTexture = ((GlStateManagerAccessor) GlUtil.stateManager()).flywheel$getActiveTexture() + GL33C.GL_TEXTURE0;
-		return new State(snapshot, currentVao, currentProgram, activeTexture);
+		return new State(snapshot, currentVao, currentProgram, activeTexture, readFbo, drawFbo, uboBindings, uboStarts, uboSizes, samplers);
 	}
 
 	public static void bindVao(int newVao) {
@@ -81,7 +102,18 @@ public class GlStateTracker {
 		}
 	}
 
-	public record State(int[] buffers, int vao, int program, int activeTexture) implements AutoCloseable {
+	public record State(
+			int[] buffers,
+			int vao,
+			int program,
+			int activeTexture,
+			int readFbo,
+			int drawFbo,
+			int[] uboBindings,
+			long[] uboStarts,
+			long[] uboSizes,
+			int[] samplers
+	) implements AutoCloseable {
 		public void restore() {
 			if (vao != GlStateTracker.vao) {
 				GL33C.glBindVertexArray(vao);
@@ -97,12 +129,35 @@ public class GlStateTracker {
 				}
 			}
 
+			for (int i = 0; i < uboBindings.length; i++) {
+				if (uboBindings[i] != 0 && uboSizes[i] > 0) {
+					GL33C.glBindBufferRange(GL33C.GL_UNIFORM_BUFFER, i, uboBindings[i], uboStarts[i], uboSizes[i]);
+				} else {
+					GL33C.glBindBufferBase(GL33C.GL_UNIFORM_BUFFER, i, uboBindings[i]);
+				}
+			}
+
+			for (int i = 0; i < samplers.length; i++) {
+				GL33C.glBindSampler(i, samplers[i]);
+			}
+
 			if (program != GlStateTracker.program) {
 				GL33C.glUseProgram(program);
 				GlStateTracker.program = program;
 			}
 
-			GlUtil.stateManager()._activeTexture(activeTexture);
+			var sm = GlUtil.stateManager();
+			if (readFbo == drawFbo) {
+				sm._glBindFramebuffer(GL33C.GL_FRAMEBUFFER, drawFbo);
+			} else {
+				sm._glBindFramebuffer(GL33C.GL_READ_FRAMEBUFFER, readFbo);
+				sm._glBindFramebuffer(GL33C.GL_DRAW_FRAMEBUFFER, drawFbo);
+			}
+			sm._activeTexture(activeTexture);
+
+			if (GlUtil.getGlDevice().createCommandEncoder() instanceof GlCommandEncoderExtension ext) {
+				ext.flywheel$invalidatePipelineCache();
+			}
 		}
 
 		@Override

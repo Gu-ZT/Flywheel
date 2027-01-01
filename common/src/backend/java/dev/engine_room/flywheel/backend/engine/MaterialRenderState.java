@@ -71,7 +71,8 @@ public final class MaterialRenderState {
 	private static void setupPolygonOffset(boolean polygonOffset) {
 		var sm = GlUtil.stateManager();
 		if (polygonOffset) {
-			sm._polygonOffset(-1.0F, -10.0F);
+			// MC 26.4 uses reverse-Z depth (near=1.0, far=0.0), so positive bias pulls closer.
+			sm._polygonOffset(1.0F, 10.0F);
 			sm._enablePolygonOffset();
 		} else {
 			sm._polygonOffset(0.0F, 0.0F);
@@ -81,6 +82,7 @@ public final class MaterialRenderState {
 
 	private static void setupDepthTest(DepthTest depthTest) {
 		var sm = GlUtil.stateManager();
+		// MC 26.4 uses reverse-Z depth (near=1.0, far=0.0), so LESS/LEQUAL map to GL_GREATER/GL_GEQUAL.
 		switch (depthTest) {
 		case OFF -> {
 			sm._disableDepthTest();
@@ -91,7 +93,7 @@ public final class MaterialRenderState {
 		}
 		case LESS -> {
 			sm._enableDepthTest();
-			sm._depthFunc(GlConst.GL_LESS);
+			sm._depthFunc(GlConst.GL_GREATER);
 		}
 		case EQUAL -> {
 			sm._enableDepthTest();
@@ -99,11 +101,11 @@ public final class MaterialRenderState {
 		}
 		case LEQUAL -> {
 			sm._enableDepthTest();
-			sm._depthFunc(GlConst.GL_LEQUAL);
+			sm._depthFunc(GlConst.GL_GEQUAL);
 		}
 		case GREATER -> {
 			sm._enableDepthTest();
-			sm._depthFunc(GlConst.GL_GREATER);
+			sm._depthFunc(GlConst.GL_LESS);
 		}
 		case NOTEQUAL -> {
 			sm._enableDepthTest();
@@ -111,7 +113,7 @@ public final class MaterialRenderState {
 		}
 		case GEQUAL -> {
 			sm._enableDepthTest();
-			sm._depthFunc(GlConst.GL_GEQUAL);
+			sm._depthFunc(GlConst.GL_LEQUAL);
 		}
 		case ALWAYS -> {
 			sm._enableDepthTest();

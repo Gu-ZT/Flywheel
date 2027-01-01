@@ -1,9 +1,8 @@
+// MC 26.4 uses reverse-Z depth (near=1.0, far=0.0) across both [1,0] and [-1,1]->[0,1] projections.
 float linearize_depth(float d, float zNear, float zFar) {
-    float z_n = 2.0 * d - 1.0;
-    return 2.0 * zNear * zFar / (zFar + zNear - z_n * (zFar - zNear));
+    return (zNear * zFar) / (d * (zFar - zNear) + zNear);
 }
 
 float delinearize_depth(float linearDepth, float zNear, float zFar) {
-    float z_n = (2.0 * zNear * zFar / linearDepth) - (zFar + zNear);
-    return 0.5 * (z_n / (zNear - zFar) + 1.0);
+    return ((zNear * zFar) / linearDepth - zNear) / (zFar - zNear);
 }

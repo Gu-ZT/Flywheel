@@ -11,11 +11,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.RenderPass;
 
 import dev.engine_room.flywheel.api.visualization.VisualizationManager;
 import dev.engine_room.flywheel.impl.FlwImplXplat;
 import dev.engine_room.flywheel.impl.event.RenderContextImpl;
-import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
@@ -23,7 +23,8 @@ import net.minecraft.client.color.block.BlockColors;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderBuffers;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
+import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 
@@ -67,24 +68,16 @@ abstract class LevelRendererMixin {
 		}
 	}
 
-	@Inject(method = "submitFeatures", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;submitBlockEntities(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/state/level/LevelRenderState;Lnet/minecraft/client/renderer/SubmitNodeCollector;)V"))
-	private void flywheel$beforeBlockEntities(LevelRenderState renderState, SubmitNodeCollector submitNodeCollector, boolean translucent, CallbackInfo ci) {
+	@Inject(method = "executeSolid", at = @At("TAIL"))
+	private void flywheel$afterExecuteSolid(ChunkSectionsToRender chunkSectionsToRender, ChunkSectionsToRender.@Nullable ImprovedFogTextures improvedFogTextures, FeatureRenderDispatcher.PreparedFrame featureFrame, RenderPass renderPass, boolean hasWaterMask, CallbackInfo ci) {
 		if (flywheel$renderContext != null) {
 			ClientLevel level = Minecraft.getInstance().level;
 			VisualizationManager manager = VisualizationManager.get(level);
 			if (manager != null) {
 				manager.renderDispatcher().afterSubmitEntities(flywheel$renderContext);
-			}
-		}
-	}
-
-	@Inject(method = "submitFeatures", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;submitBlockDestroyAnimation(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/LevelRenderState;)V"))
-	private void flywheel$beforeRenderCrumbling(LevelRenderState renderState, SubmitNodeCollector submitNodeCollector, boolean translucent, CallbackInfo ci) {
-		if (flywheel$renderContext != null) {
-			ClientLevel level = Minecraft.getInstance().level;
-			VisualizationManager manager = VisualizationManager.get(level);
-			if (manager != null) {
-				manager.renderDispatcher().beforeSubmitCrumbling(flywheel$renderContext, Long2ObjectMaps.emptyMap());
+				if (level != null) {
+					manager.renderDispatcher().beforeSubmitCrumbling(flywheel$renderContext, level.destructionProgress());
+				}
 			}
 		}
 	}

@@ -9,6 +9,7 @@
     "CameraMixin",
     "CameraRenderStateMixin",
     "FogRendererMixin",
+    "GlCommandEncoderMixin",
     "GlStateManagerAccessor",
     "GpuDeviceAccessor",
     "LightingMixin",

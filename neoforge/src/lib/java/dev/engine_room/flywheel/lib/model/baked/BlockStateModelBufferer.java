@@ -104,6 +104,8 @@ public final class BlockStateModelBufferer {
 
 		emitters.prepare(blockMaterialFunction);
 
+		BlockModelLighter.enableCaching();
+
 		Minecraft minecraft = Minecraft.getInstance();
 		ModelManager modelManager = minecraft.getModelManager();
 		GameRenderState gameRenderState = minecraft.gameRenderer.gameRenderState();
@@ -115,75 +117,77 @@ public final class BlockStateModelBufferer {
 
 		boolean perPartAo = NeoForgeClientConfig.INSTANCE.handleAmbientOcclusionPerPart.getAsBoolean();
 
-		while (posIterator.hasNext()) {
-			BlockPos pos = posIterator.next();
-			BlockState state = level.getBlockState(pos);
+		try {
+			while (posIterator.hasNext()) {
+				BlockPos pos = posIterator.next();
+				BlockState state = level.getBlockState(pos);
 
-			emitters.prepareForBlock();
+				emitters.prepareForBlock();
 
-			if (renderFluids) {
-				FluidState fluidState = state.getFluidState();
+				if (renderFluids) {
+					FluidState fluidState = state.getFluidState();
 
-				if (!fluidState.isEmpty()) {
-					poseStack.pushPose();
-					poseStack.translate(pos.getX() - (pos.getX() & 0xF), pos.getY() - (pos.getY() & 0xF), pos.getZ() - (pos.getZ() & 0xF));
-					PoseStack finalPoseStack = poseStack;
-					fluidRenderer.tesselate(level, pos, (layer, fx, fy, fz, quad, tintColor, brightness, lightCoords) -> {
-						BufferBuilder bufferBuilder = emitters.getEmitter(layer).getBuffer(true, false);
-						if (bufferBuilder != null) {
-							transformingWrapper.prepare(bufferBuilder, finalPoseStack);
-							int color = ARGB.scaleRGB(tintColor, brightness / 255.0F);
-							Vec3i normal = quad.direction().getUnitVec3i();
-							for (int v = 0; v < BakedQuad.VERTEX_COUNT; v++) {
-								Vector3fc p = quad.position(v);
-								long uv = quad.packedUV(v);
-								transformingWrapper.addVertex(fx + p.x(), fy + p.y(), fz + p.z())
-										.setColor(color)
-										.setUv(UVPair.unpackU(uv), UVPair.unpackV(uv))
-										.setLight(lightCoords)
-										.setNormal(normal.getX(), normal.getY(), normal.getZ());
+					if (!fluidState.isEmpty()) {
+						poseStack.pushPose();
+						poseStack.translate(pos.getX() - (pos.getX() & 0xF), pos.getY() - (pos.getY() & 0xF), pos.getZ() - (pos.getZ() & 0xF));
+						PoseStack finalPoseStack = poseStack;
+						fluidRenderer.tesselate(level, pos, (layer, fx, fy, fz, quad, tintColor, brightness, lightCoords) -> {
+							BufferBuilder bufferBuilder = emitters.getEmitter(layer).getBuffer(true, false);
+							if (bufferBuilder != null) {
+								transformingWrapper.prepare(bufferBuilder, finalPoseStack);
+								int color = ARGB.scaleRGB(tintColor, brightness / 255.0F);
+								Vec3i normal = quad.direction().getUnitVec3i();
+								for (int v = 0; v < BakedQuad.VERTEX_COUNT; v++) {
+									Vector3fc p = quad.position(v);
+									long uv = quad.packedUV(v);
+									transformingWrapper.addVertex(fx + p.x(), fy + p.y(), fz + p.z())
+											.setColor(color)
+											.setUv(UVPair.unpackU(uv), UVPair.unpackV(uv))
+											.setLight(lightCoords)
+											.setNormal(normal.getX(), normal.getY(), normal.getZ());
+								}
 							}
-						}
-					}, state, fluidState);
-					poseStack.popPose();
-				}
-			}
-
-			if (state.getRenderShape() == RenderShape.MODEL) {
-				long seed = state.getSeed(pos);
-				random.setSeed(seed);
-
-				BlockStateModel model = modelManager.getBlockStateModelSet().get(state);
-
-				try {
-					model.collectParts(level, pos, state, random, parts);
-
-					// See ModelBlockRenderer#tesselateBlock
-					boolean ao = useAo && (perPartAo || parts.isEmpty() || switch(parts.getFirst().ambientOcclusion()) {
-						case TRUE -> true;
-						case DEFAULT -> state.getLightEmission(level, pos) == 0;
-						case FALSE -> false;
-					});
-					emitters.prepareForModel(ao);
-				} finally {
-					parts.clear();
+						}, state, fluidState);
+						poseStack.popPose();
+					}
 				}
 
-				PoseStack finalPoseStack = poseStack;
-				ScopedValue.where(EMITTER_MANAGER, emitters).run(() ->
-					blockRenderer.tesselateBlock((x, y, z, quad, instance) -> {
-						finalPoseStack.pushPose();
-						finalPoseStack.translate(x, y, z);
-						ChunkSectionLayer layer = quad.materialInfo().layer();
-						emitters.getEmitter(layer).putBakedQuad(finalPoseStack.last(), quad, instance);
-						finalPoseStack.popPose();
-					}, pos.getX(), pos.getY(), pos.getZ(), level, pos, state, model, seed)
-				);
+				if (state.getRenderShape() == RenderShape.MODEL) {
+					long seed = state.getSeed(pos);
+					random.setSeed(seed);
+
+					BlockStateModel model = modelManager.getBlockStateModelSet().get(state);
+
+					try {
+						model.collectParts(level, pos, state, random, parts);
+
+						// See ModelBlockRenderer#tesselateBlock
+						boolean ao = useAo && (perPartAo || parts.isEmpty() || switch(parts.getFirst().ambientOcclusion()) {
+							case TRUE -> true;
+							case DEFAULT -> state.getLightEmission(level, pos) == 0;
+							case FALSE -> false;
+						});
+						emitters.prepareForModel(ao);
+					} finally {
+						parts.clear();
+					}
+
+					PoseStack finalPoseStack = poseStack;
+					ScopedValue.where(EMITTER_MANAGER, emitters).run(() ->
+						blockRenderer.tesselateBlock((x, y, z, quad, instance) -> {
+							finalPoseStack.pushPose();
+							finalPoseStack.translate(x, y, z);
+							ChunkSectionLayer layer = quad.materialInfo().layer();
+							emitters.getEmitter(layer).putBakedQuad(finalPoseStack.last(), quad, instance);
+							finalPoseStack.popPose();
+						}, pos.getX(), pos.getY(), pos.getZ(), level, pos, state, model, seed)
+					);
+				}
 			}
+		} finally {
+			BlockModelLighter.clearCache();
+			transformingWrapper.clear();
 		}
-
-		BlockModelLighter.clearCache();
-		transformingWrapper.clear();
 		return emitters.end();
 	}
 

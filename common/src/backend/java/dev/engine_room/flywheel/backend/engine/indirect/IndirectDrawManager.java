@@ -288,10 +288,7 @@ public class IndirectDrawManager extends DrawManager<IndirectInstancer<?>> {
 	@Override
 	public void triggerFallback() {
 		IndirectPrograms.kill();
-		var mc = Minecraft.getInstance();
-		if (mc.level != null) {
-			mc.levelRenderer.invalidateCompiledGeometry(mc.level, mc.options, mc.gameRenderer.mainCamera(), mc.getBlockColors());
-		}
+		Minecraft.getInstance().levelExtractor.allChanged();
 	}
 
 	@Override

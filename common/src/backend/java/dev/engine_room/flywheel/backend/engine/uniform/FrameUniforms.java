@@ -6,6 +6,8 @@ import org.joml.Vector2f;
 import org.joml.Vector3f;
 import org.lwjgl.system.MemoryUtil;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+
 import dev.engine_room.flywheel.api.backend.RenderContext;
 import dev.engine_room.flywheel.api.visualization.VisualizationManager;
 import dev.engine_room.flywheel.backend.engine.indirect.DepthPyramid;
@@ -206,7 +208,7 @@ public final class FrameUniforms extends UniformWriter {
 		ptr = writeFloat(ptr, pyramidWidth); // pyramidWidth
 		ptr = writeFloat(ptr, pyramidHeight); // pyramidHeight
 		ptr = writeInt(ptr, pyramidDepth - 1); // pyramidLevels
-		ptr = writeInt(ptr, 0); // useMin
+		ptr = writeInt(ptr, 1); // useMin (reverse-Z depth in MC 26.4)
 
 		return ptr;
 	}
@@ -279,10 +281,18 @@ public final class FrameUniforms extends UniformWriter {
 		pyZ *= invl;
 		pyW *= invl;
 
-		nzX = m.m03() + m.m02();
-		nzY = m.m13() + m.m12();
-		nzZ = m.m23() + m.m22();
-		nzW = m.m33() + m.m32();
+		boolean zZeroToOne = RenderSystem.getDevice().getDeviceInfo().isZZeroToOne();
+		if (zZeroToOne) {
+			nzX = m.m02();
+			nzY = m.m12();
+			nzZ = m.m22();
+			nzW = m.m32();
+		} else {
+			nzX = m.m03() + m.m02();
+			nzY = m.m13() + m.m12();
+			nzZ = m.m23() + m.m22();
+			nzW = m.m33() + m.m32();
+		}
 		invl = Math.invsqrt(nzX * nzX + nzY * nzY + nzZ * nzZ);
 		nzX *= invl;
 		nzY *= invl;

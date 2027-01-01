@@ -31,6 +31,7 @@ uvec2 get_xy() {
 }
 
 float reduce_4(vec4 v) {
-    return max(max(v.x, v.y), max(v.z, v.w));
+    // MC 26.4 uses reverse-Z depth (near=1.0, far=0.0); min keeps the farthest occluder conservatively.
+    return min(min(v.x, v.y), min(v.z, v.w));
 }
 
